@@ -48,6 +48,18 @@ export {
   PopoverPositioner,
   PopoverTrigger,
 } from './popover'
+export {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectScrollDownButton,
+  SelectScrollUpButton,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from './select'
 export type { SheetContentProps, SheetSide } from './sheet'
 export {
   Sheet,
@@ -61,6 +73,8 @@ export {
 } from './sheet'
 export type { SkeletonProps } from './skeleton'
 export { Skeleton } from './skeleton'
+export type { SliderProps } from './slider'
+export { Slider } from './slider'
 export type { SpinnerProps } from './spinner'
 export { Spinner } from './spinner'
 export type { TypographyProps, TypographyVariant } from './typography'
