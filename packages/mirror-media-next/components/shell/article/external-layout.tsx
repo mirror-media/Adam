@@ -231,6 +231,7 @@ export function ExternalLayout(props: ExternalLayoutProps) {
             <picture className="relative block aspect-3/2">
               <Image
                 fill
+                className="object-cover"
                 src={thumb}
                 alt={thumbCaption ?? title ?? ''}
                 fetchPriority="high"
