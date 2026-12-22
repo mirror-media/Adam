@@ -46,8 +46,8 @@ const getIdToken = () => {
     const unsubscribe = authService.onAuthStateChanged((user) => {
       unsubscribe()
       if (user) {
-        // force token refresh as it might be used to sign in server side
-        user.getIdToken(true).then(
+        // Reuse a valid token; Firebase refreshes it when needed.
+        user.getIdToken().then(
           (idToken) => {
             resolve(idToken)
           },
