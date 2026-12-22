@@ -19,6 +19,8 @@ function isInAppBrowser(userAgent: string): boolean {
     'WebView',
     // iOS webview will be the same as safari but missing "Safari".
     '(iPhone|iPod|iPad)(?!.*Safari)',
+    // Google App on iOS can include Safari. Keep Android's existing rules.
+    '(iPhone|iPod|iPad).*GSA/',
     // https://developer.chrome.com/docs/multidevice/user-agent/#webview_user_agent
     'Android.*Version/[0-9].[0-9]',
     // Also, we should save the wv detected for Lollipop.

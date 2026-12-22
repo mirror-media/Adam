@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { FirebaseError } from 'firebase/app'
 import { getAdditionalUserInfo, getRedirectResult } from 'firebase/auth'
 
@@ -32,9 +32,21 @@ export default function LoginPageContent({ isWebview }: LoginPageContentProps) {
   const { accessToken, isLogInProcessFinished, userEmail } = useMembership()
   const loginFormState = useAppSelector(loginState)
   const { redirect } = useRedirect()
+  const [hasNoServiceWorker, setHasNoServiceWorker] = useState(false)
 
   useEffect(() => {
-    if (!isLogInProcessFinished || isWebview) return
+    setHasNoServiceWorker(!('serviceWorker' in navigator))
+  }, [])
+
+  useEffect(() => {
+    // Read navigator directly: hasNoServiceWorker is still false on the first render.
+    if (
+      !isLogInProcessFinished ||
+      isWebview ||
+      !('serviceWorker' in navigator)
+    ) {
+      return
+    }
 
     const handleFederatedRedirectResult = async () => {
       try {
@@ -86,7 +98,7 @@ export default function LoginPageContent({ isWebview }: LoginPageContentProps) {
     isWebview,
   ])
 
-  if (isWebview) {
+  if (isWebview || hasNoServiceWorker) {
     return <WebviewHint />
   }
 
