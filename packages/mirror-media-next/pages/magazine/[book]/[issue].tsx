@@ -6,14 +6,14 @@ import { z } from 'zod'
 
 import client from '@/apollo/apollo-client'
 import { fetchWeeklies } from '@/apollo/query/magazines'
-import Layout from '@/components/shared/layout'
-import { useStickyHeader } from '@/components/shell/header/sticky-header-context'
+import { PageShell } from '@/components/shell/page-shell'
+import { useStickyHeader } from '@/context/sticky-header'
 import MagazineViewer from '@/modules/magazine/components/magazine-viewer'
 import type { WeeklyMagazine } from '@/modules/magazine/magazine-types'
-import { getLogTraceObject } from '@/utils'
 import type { ShellHeaderData } from '@/utils/api'
 import { fetchShellHeaderData } from '@/utils/api'
 import { setPageCache } from '@/utils/cache-setting'
+import { getLogTraceObject } from '@/utils/log/trace'
 import { processSettledResult } from '@/utils/response-processor'
 import redirectToLoginWhileUnauthed from '@/utils/server-side-only/redirect-to-login-while-unauthed'
 
@@ -32,9 +32,7 @@ type MagazineViewerPageProps = Record<string, unknown> & {
   weeklies: WeeklyMagazine[]
 }
 
-// Its own component so it renders inside Layout: StickyHeaderProvider lives in
-// PageShell, and the page component that renders Layout sits above it, so
-// reading the context there only gets the default value.
+// Read the sticky offset inside PageShell, below its StickyHeaderProvider.
 function MagazineReader({
   book,
   issue,
@@ -60,13 +58,13 @@ export default function MagazineViewerPage({
   weeklies,
 }: MagazineViewerPageProps) {
   return (
-    <Layout
+    <PageShell
       head={{ title: `動態雜誌 ${issue.split('-')[0]}` }}
-      header={{ type: 'default', data: headerData }}
+      headerData={headerData}
       withFooter={false}
     >
       <MagazineReader book={book} issue={issue} weeklies={weeklies} />
-    </Layout>
+    </PageShell>
   )
 }
 

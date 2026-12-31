@@ -5,62 +5,62 @@ import dynamic from 'next/dynamic'
 import NextImage from 'next/image'
 import MirrorMedia from '@mirrormedia/lilith-draft-renderer/lib/website/mirrormedia'
 
-import FullScreenAds from '@/components/ads/full-screen-ads'
-import GptAd from '@/components/ads/gpt/gpt-ad'
-import GPTFloatingAd from '@/components/ads/gpt/gpt-floating-ad'
-import GPTMbStAd from '@/components/ads/gpt/gpt-mb-st-ad'
+import { PageShell } from '@/components/shell/page-shell'
+import { ENV } from '@/config/index.mjs'
+import { getSectionGPTPageKey } from '@/modules/ads/ad'
+import FullScreenAds from '@/modules/ads/full-screen-ads'
+import GptAd from '@/modules/ads/gpt/gpt-ad'
+import GPTFloatingAd from '@/modules/ads/gpt/gpt-floating-ad'
+import GPTMbStAd from '@/modules/ads/gpt/gpt-mb-st-ad'
 import {
   GPT_Placeholder,
   GPT_Placeholder_Aside,
-} from '@/components/ads/gpt/gpt-placeholder'
-import UserBehaviorLogger from '@/components/shared/user-behavior-logger'
-import WineWarning from '@/components/shared/wine-warning'
-import ArticleQuestions from '@/components/shell/article/article-questions'
-import { NextUpPosts } from '@/components/shell/article/next-up-posts'
-import { ArticleSummary } from '@/components/shell/article/post-summary'
-import { PageShell } from '@/components/shell/page-shell'
-import { generateJsonLdsData } from '@/components/story/shared/json-lds-data'
-import JsonLdsScript from '@/components/story/shared/json-lds-script'
-import StoryHead from '@/components/story/shared/story-head'
-import { ENV } from '@/config/index.mjs'
-import { useDisplayAd } from '@/hooks/useDisplayAd'
+} from '@/modules/ads/gpt/gpt-placeholder'
+import { useDisplayAd } from '@/modules/ads/use-display-ad'
+import JsonLdsScript from '@/modules/article/components/json-lds-script'
+import { NextUpPosts } from '@/modules/article/components/next-up-posts'
 import { FbPagePlugin } from '@/modules/aside/components/fb-page-plugin'
 import { GoogleNewsFollow } from '@/modules/aside/components/google-news-follow'
 import { LatestArticles } from '@/modules/aside/components/latest-articles'
 import { PopularArticles } from '@/modules/aside/components/popular-articles'
-import { fetchStoryPost } from '@/modules/story/story-data'
-import type { RelatedStory, StoryPost } from '@/modules/story/story-types'
-import { useLoadMoreRelatedStories } from '@/modules/story/use-load-more-related-stories'
-import Skeleton from '@/public/images-next/skeleton.png'
-import type { StoryDataLayer } from '@/types/dataLayer'
+import ArticleQuestions from '@/modules/story/components/article-questions'
+import { ArticleSummary } from '@/modules/story/components/post-summary'
+import StoryHead from '@/modules/story/components/story-head'
+import { fetchStoryPost } from '@/modules/story/data/story-data'
+import type { ClientStoryPost } from '@/modules/story/data/story-page-props'
+import {
+  getInitialRelatedStories,
+  serializeStoryPostDataForClient,
+} from '@/modules/story/data/story-page-props'
+import { generateJsonLdsData } from '@/modules/story/seo/json-lds-data'
 import {
   convertDraftToText,
   getActiveOrderSection,
-  getCategoryOfWineSlug,
-  getLogTraceObject,
   getResizedUrl,
-} from '@/utils'
-import { getSectionGPTPageKey } from '@/utils/ad'
+} from '@/modules/story/seo/story-metadata'
+import type { RelatedStory } from '@/modules/story/story-types'
+import { useLoadMoreRelatedStories } from '@/modules/story/use-load-more-related-stories'
+import UserBehaviorLogger from '@/modules/tracking/user-behavior-logger'
+import { getCategoryOfWineSlug } from '@/modules/wine-warning/wine-category'
+import WineWarning from '@/modules/wine-warning/wine-warning'
+import Skeleton from '@/public/images-next/skeleton.png'
 import type { ShellHeaderData } from '@/utils/api'
 import { fetchShellHeaderData } from '@/utils/api'
 import { setPageCache } from '@/utils/cache-setting'
 import { buildStoryDataLayer } from '@/utils/gtm/build-data-layer'
+import type { StoryDataLayer } from '@/utils/gtm/data-layer'
 import { logGqlError } from '@/utils/log/shared'
-import { handleStoryPageRedirect } from '@/utils/story'
-import {
-  getInitialRelatedStories,
-  serializeStoryPostDataForClient,
-} from '@/utils/story-page-props.mjs'
+import { getLogTraceObject } from '@/utils/log/trace'
 
 const { hasContentInRawContentBlock } = MirrorMedia
 
 const classNameForGTM = 'GTM-story-page-view'
 
 const AdultOnlyWarning = dynamic(
-  () => import('@/components/story/shared/adult-only-warning')
+  () => import('@/modules/story/components/adult-only-warning')
 )
 const PostLayout = dynamic(
-  () => import('@/components/shell/article/post-layout'),
+  () => import('@/modules/story/components/post-layout'),
   {
     loading: () => (
       <div className="fixed mx-auto my-0 h-full w-full">
@@ -75,19 +75,19 @@ const PostLayout = dynamic(
     ),
   }
 )
-const MisoPageView = dynamic(() => import('@/components/miso-pageview'), {
+const MisoPageView = dynamic(() => import('@/modules/miso/miso-pageview'), {
   ssr: false,
 })
 
-const DableAd = dynamic(() => import('@/components/common/dable-ad'), {
+const DableAd = dynamic(() => import('@/modules/ads/dable-ad'), {
   ssr: false,
 })
 
 type StoryPageProps = {
-  postData: StoryPost
+  postData: ClientStoryPost
   initialRelatedStories: RelatedStory[]
   headerData: ShellHeaderData
-  jsonLdData: object[]
+  jsonLdData: ReturnType<typeof generateJsonLdsData>
   dataLayer: StoryDataLayer
 }
 
@@ -325,6 +325,37 @@ export default function Story({
       <JsonLdsScript jsonLdData={jsonLdData} />
     </>
   )
+}
+
+const handleStoryPageRedirect = (redirect: string) => {
+  if (redirect && redirect.trim()) {
+    const redirectHref = redirect.trim()
+    if (
+      redirectHref.startsWith('https://') ||
+      redirectHref.startsWith('http://')
+    ) {
+      return {
+        redirect: {
+          destination: `${redirectHref} `,
+          permanent: false,
+        },
+      }
+    } else if (redirectHref.startsWith('www.')) {
+      return {
+        redirect: {
+          destination: `https://${redirectHref}`,
+          permanent: false,
+        },
+      }
+    } else {
+      return {
+        redirect: {
+          destination: `/story/${redirectHref} `,
+          permanent: false,
+        },
+      }
+    }
+  }
 }
 
 export const getServerSideProps: GetServerSideProps<

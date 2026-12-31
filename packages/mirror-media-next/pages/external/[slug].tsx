@@ -4,45 +4,45 @@ import dynamic from 'next/dynamic'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
 
-import FullScreenAds from '@/components/ads/full-screen-ads'
-import GptAd from '@/components/ads/gpt/gpt-ad'
+import { PageShell } from '@/components/shell/page-shell'
+import { ENV } from '@/config/index.mjs'
+import { getPageKeyByPartnerShowOnIndex } from '@/modules/ads/ad'
+import DableAd from '@/modules/ads/dable-ad'
+import FullScreenAds from '@/modules/ads/full-screen-ads'
+import GptAd from '@/modules/ads/gpt/gpt-ad'
 import {
   GPT_Placeholder,
   GPT_Placeholder_Aside,
-} from '@/components/ads/gpt/gpt-placeholder'
-import DableAd from '@/components/common/dable-ad'
-import generateJsonLdsData from '@/components/external/shared/json-lds-data'
-import JsonLdsScript from '@/components/external/shared/json-lds-script'
-import { ExternalLayout } from '@/components/shell/article/external-layout'
-import { NextUpPosts } from '@/components/shell/article/next-up-posts'
-import { PageShell } from '@/components/shell/page-shell'
-import { ENV } from '@/config/index.mjs'
-import { useDisplayAd } from '@/hooks/useDisplayAd'
+} from '@/modules/ads/gpt/gpt-placeholder'
+import { useDisplayAd } from '@/modules/ads/use-display-ad'
+import JsonLdsScript from '@/modules/article/components/json-lds-script'
+import { NextUpPosts } from '@/modules/article/components/next-up-posts'
 import { FbPagePlugin } from '@/modules/aside/components/fb-page-plugin'
 import { GoogleNewsFollow } from '@/modules/aside/components/google-news-follow'
 import { LatestArticles } from '@/modules/aside/components/latest-articles'
 import { PopularArticles } from '@/modules/aside/components/popular-articles'
-import { fetchExternalPost } from '@/modules/external/external-data'
+import { ExternalLayout } from '@/modules/external/components/external-layout'
+import { fetchExternalPost } from '@/modules/external/data/external-data'
 import type { ExternalPost } from '@/modules/external/external-types'
+import { generateJsonLdsData } from '@/modules/external/json-lds-data'
 import { useLoadMoreExternalRelatedStories } from '@/modules/external/use-load-more-external-related-stories'
-import type { StoryDataLayer } from '@/types/dataLayer'
-import { getLogTraceObject } from '@/utils'
-import { getPageKeyByPartnerShowOnIndex } from '@/utils/ad'
 import type { ShellHeaderData } from '@/utils/api'
 import { fetchShellHeaderData } from '@/utils/api'
 import { setPageCache } from '@/utils/cache-setting'
 import { buildExternalDataLayer } from '@/utils/gtm/build-data-layer'
+import type { StoryDataLayer } from '@/utils/gtm/data-layer'
 import { STORY_LIST_BOOTSTRAP_SCRIPT } from '@/utils/gtm/story-list'
-import { toTaipeiISOString } from '@/utils/index'
+import { getLogTraceObject } from '@/utils/log/trace'
+import { toTaipeiISOString } from '@/utils/time'
 
-const MisoPageView = dynamic(() => import('@/components/miso-pageview'), {
+const MisoPageView = dynamic(() => import('@/modules/miso/miso-pageview'), {
   ssr: false,
 })
 
 type ExternalPageProps = {
   external: ExternalPost
   headerData: ShellHeaderData
-  jsonLdData: object[]
+  jsonLdData: ReturnType<typeof generateJsonLdsData>
   dataLayer: StoryDataLayer
 }
 

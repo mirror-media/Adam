@@ -5,19 +5,14 @@
 
 import type { GetServerSideProps } from 'next'
 
-import LayoutFull from '../../components/shared/layout-full'
+import { PageShell } from '@/components/shell/page-shell'
+import { getSearchParamFromApiKeyUrl } from '@/modules/authentication/email-action-params'
+import { fetchShellHeaderData, type ShellHeaderData } from '@/utils/api'
+import { getLogTraceObject } from '@/utils/log/trace'
+
 import BodyEmailVerification from '../../modules/authentication/components/email-verification'
-import BodyPasswordReset from '../../modules/authentication/components/password-reset'
-import { getLogTraceObject, getSearchParamFromApiKeyUrl } from '../../utils'
-import {
-  fetchHeaderDataInDefaultPageLayout,
-  type HeadersData,
-  type ShellFlashNews,
-  type Topics,
-} from '../../utils/api'
+import BodyPasswordReset from '../../modules/authentication/components/password/password-reset'
 import { setPageCache } from '../../utils/cache-setting'
-import { getSectionAndTopicFromDefaultHeaderData } from '../../utils/data-process'
-import { processSettledResult } from '../../utils/response-processor'
 
 const RESET_PASSWORD = 'resetPassword'
 const VERIFY_EMAIL = 'verifyEmail'
@@ -26,11 +21,7 @@ type EmailHandlerMode = typeof RESET_PASSWORD | typeof VERIFY_EMAIL
 
 type EmailHandlerPageProps = {
   mode: EmailHandlerMode
-  headerData: {
-    flashNewsData: ShellFlashNews[]
-    sectionsData: HeadersData
-    topicsData: Topics
-  }
+  headerData: ShellHeaderData
 }
 
 export default function EmailHandler({
@@ -41,9 +32,13 @@ export default function EmailHandler({
     mode === RESET_PASSWORD ? <BodyPasswordReset /> : <BodyEmailVerification />
 
   return (
-    <LayoutFull header={{ type: 'default', data: headerData }}>
+    <PageShell
+      head={{ robotsMetaContent: 'noindex, nofollow' }}
+      headerData={headerData}
+      withIdleTimeout={false}
+    >
       <div className="grow bg-white md:bg-mm-neutral-100">{body}</div>
-    </LayoutFull>
+    </PageShell>
   )
 }
 
@@ -52,32 +47,20 @@ export const getServerSideProps: GetServerSideProps<
 > = async ({ req, res, query }) => {
   setPageCache(res, { cachePolicy: 'no-store' }, req.url)
 
-  const globalLogFields: Record<string, unknown> = {
-    ...getLogTraceObject(req),
-  }
   const mode = getSearchParamFromApiKeyUrl(query, 'mode')
 
   if (mode !== RESET_PASSWORD && mode !== VERIFY_EMAIL) {
     return { notFound: true }
   }
 
-  const responses = await Promise.allSettled([
-    fetchHeaderDataInDefaultPageLayout(),
-  ])
-  const [sectionsData, topicsData, flashNewsData] = processSettledResult<
-    Awaited<ReturnType<typeof fetchHeaderDataInDefaultPageLayout>>,
-    ReturnType<typeof getSectionAndTopicFromDefaultHeaderData>
-  >(
-    responses[0],
-    getSectionAndTopicFromDefaultHeaderData,
-    'Error occurs while getting header data in email-handler',
-    globalLogFields
-  )
+  const headerData = await fetchShellHeaderData({
+    logFields: getLogTraceObject(req),
+  })
 
   return {
     props: {
       mode,
-      headerData: { flashNewsData, sectionsData, topicsData },
+      headerData,
     },
   }
 }

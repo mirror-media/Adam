@@ -11,7 +11,7 @@ import type {
   SearchDataLayer,
   SingleCatDataLayer,
   StoryDataLayer,
-} from '@/types/dataLayer'
+} from '@/utils/gtm/data-layer'
 import { getEventCategoryFromPathname } from '@/utils/gtm/page-type'
 
 dayjs.extend(utc)
@@ -89,7 +89,7 @@ function buildStoryTitle(title?: string | null): string {
 
 export function compactDataLayer(
   fields: ResolvedDataLayerPayload
-): Partial<Record<string, string>> {
+): Record<string, string> {
   return Object.fromEntries(
     Object.entries(fields).filter(
       (entry): entry is [string, string] =>

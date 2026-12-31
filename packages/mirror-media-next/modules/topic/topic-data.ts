@@ -1,3 +1,10 @@
+import { z } from 'zod'
+
+import type {
+  FetchTopicQuery,
+  FetchTopicsQuery as ContentFetchTopicsQuery,
+} from '@/apollo/__generated__/content/graphql'
+import type { FetchTopicsQuery as StoryFetchTopicsQuery } from '@/apollo/__generated__/story/graphql'
 import client, { getStoryClient } from '@/apollo/apollo-client'
 import {
   fetchStoryTopics,
@@ -7,9 +14,12 @@ import {
 } from '@/apollo/query/topics'
 import { SITE_URL, STORY_GQL_ENDPOINT } from '@/config/index.mjs'
 import { DEFAULT_OG_IMAGE_URL } from '@/constants'
-import { sortArrayWithOtherArrayId, toTaipeiISOString } from '@/utils'
-import { parseUrl } from '@/utils/topic'
+import { sortArrayWithOtherArrayId } from '@/modules/topic/sort-by-id'
+import { toImageSet } from '@/utils/image'
+import { toTaipeiISOString } from '@/utils/time'
+import { monitorZodSafeParse } from '@/utils/zod-monitor'
 
+import { parseUrl } from './parse-url'
 import type {
   ResolveTopicPageLayoutInput,
   TopicArticle,
@@ -19,59 +29,35 @@ import type {
   TopicPageLayoutKind,
   TopicPageTopic,
   TopicPageViewModel,
-  TopicPhoto,
   TopicResizedImages,
   TopicSeo,
   TopicSeoPost,
   TopicSlideshowImage,
   TopicTag,
 } from './topic-types'
-import { TOPIC_RENDER_PAGE_SIZE, WINE_TOPIC_SLUGS } from './topic-types'
+import { TOPIC_RENDER_PAGE_SIZE } from './topic-types'
 
-type RawTopicPost = {
-  brief?: unknown
-  heroImage?: TopicPhoto
-  id: string
-  isFeatured?: boolean | null
-  publishedDate?: string | null
-  sections?: TopicArticle['sections'] | null
-  slug?: string | null
-  tags?: TopicArticle['tags'] | null
-  title?: string | null
-  updatedAt?: string | null
-}
+type TopicDetailSource = NonNullable<FetchTopicQuery['topics']>[number]
+type TopicPostSource = NonNullable<TopicDetailSource['posts']>[number]
+type TopicIndexSource = NonNullable<
+  ContentFetchTopicsQuery['topics'] | StoryFetchTopicsQuery['topics']
+>[number]
 
-type RawTopicIndex = {
-  brief?: unknown
-  createdAt?: string | null
-  heroImage?: TopicPhoto
-  id: string
-  name?: string | null
-  og_image?: TopicPhoto
-  slug?: string | null
-  style?: string | null
-}
-
-type RawTopicPage = RawTopicIndex & {
-  dfp?: string | null
-  featuredPostsCount?: number | null
-  heroUrl?: string | null
-  leading?: string | null
-  manualOrderOfSlideshowImages?: unknown
-  og_description?: string | null
-  posts?: RawTopicPost[] | null
-  postsCount?: number | null
-  slideshow_images?: TopicSlideshowImage[] | null
-  tags?: TopicPageTopic['tags'] | null
-  type?: string | null
-}
+// The CMS exposes brief as an opaque JSON scalar.
+const topicDraftSchema = z
+  .object({
+    blocks: z.array(z.object({ text: z.string().optional() }).passthrough()),
+  })
+  .passthrough()
 
 function toTopicDraft(value: unknown): TopicDraft {
-  if (value == null || typeof value !== 'object') {
-    return null
-  }
+  if (value == null || value === 'DbNull') return null
 
-  return value as TopicDraft
+  const result = monitorZodSafeParse(topicDraftSchema, value, {
+    boundary: 'graphql:topic:brief',
+    schemaName: 'topicDraftSchema',
+  })
+  return result.data ?? null
 }
 
 function toSerializable<T>(value: T): T {
@@ -121,10 +107,6 @@ export function resolveTopicPageLayout({
   return hasMoreFeaturedPosts(featuredPostsCount, initialPostsLength)
     ? 'list-featured'
     : 'list'
-}
-
-export function isWineTopic(slug: string) {
-  return WINE_TOPIC_SLUGS.some((wineSlug) => wineSlug === slug)
 }
 
 function parseCmsTagOrders(style: string | null) {
@@ -229,18 +211,8 @@ export function getTopicHeroBackgroundUrl(topic: {
 export function toTopicImageSet(
   resized?: TopicResizedImages | null
 ): Record<string, string> | null {
-  if (!resized) {
-    return null
-  }
-
-  const images: Record<string, string> = {}
-  for (const [key, value] of Object.entries(resized)) {
-    if (typeof value === 'string' && value.length > 0) {
-      images[key] = value
-    }
-  }
-
-  return Object.keys(images).length > 0 ? images : null
+  const images = toImageSet(resized)
+  return images && Object.keys(images).length > 0 ? images : null
 }
 
 export function getTopicIndexCardImages(item: TopicIndexItem) {
@@ -315,13 +287,8 @@ function fetchTopicSeoPostList(topicSlug: string, postsTake: number) {
   })
 }
 
-export function toTopicArticle(post: unknown): TopicArticle | null {
-  if (!post || typeof post !== 'object') {
-    return null
-  }
-
-  const raw = post as RawTopicPost
-  if (!raw.slug || !raw.title || !raw.id) {
+export function toTopicArticle(raw: TopicPostSource): TopicArticle | null {
+  if (!raw?.slug || !raw.title || !raw.id) {
     return null
   }
 
@@ -339,13 +306,8 @@ export function toTopicArticle(post: unknown): TopicArticle | null {
   }
 }
 
-export function toTopicIndexItem(topic: unknown): TopicIndexItem | null {
-  if (!topic || typeof topic !== 'object') {
-    return null
-  }
-
-  const raw = topic as RawTopicIndex
-  if (!raw.slug || !raw.name || !raw.id) {
+export function toTopicIndexItem(raw: TopicIndexSource): TopicIndexItem | null {
+  if (!raw?.slug || !raw.name || !raw.id) {
     return null
   }
 
@@ -361,24 +323,31 @@ export function toTopicIndexItem(topic: unknown): TopicIndexItem | null {
   }
 }
 
+// Only the photo ID affects the order. The CMS label may be null.
+const slideshowOrderItemSchema = z.object({ id: z.string().min(1) })
+
 function toManualOrderOfSlideshowImages(
   value: unknown
 ): TopicPageTopic['manualOrderOfSlideshowImages'] {
-  if (!Array.isArray(value)) {
-    return null
-  }
+  if (value == null || value === 'DbNull') return null
 
-  return value.flatMap((item) => {
-    if (!item || typeof item !== 'object' || !('id' in item)) {
-      return []
-    }
+  const boundary = 'graphql:topic:manualOrderOfSlideshowImages'
+  const list = monitorZodSafeParse(z.array(z.unknown()), value, {
+    boundary,
+    schemaName: 'slideshowOrder',
+  })
+  if (!list.success) return null
 
-    const id = (item as { id?: unknown }).id
-    return typeof id === 'string' ? [{ id }] : []
+  return list.data.flatMap((item) => {
+    const result = monitorZodSafeParse(slideshowOrderItemSchema, item, {
+      boundary,
+      schemaName: 'slideshowOrderItemSchema',
+    })
+    return result.success ? [result.data] : []
   })
 }
 
-function toTopicPageTopic(topic: RawTopicPage): TopicPageTopic | null {
+function toTopicPageTopic(topic: TopicDetailSource): TopicPageTopic | null {
   if (!topic.slug || !topic.name) {
     return null
   }
@@ -427,7 +396,7 @@ function resolveSlideshowImages(topic: TopicPageTopic): TopicSlideshowImage[] {
   return sortArrayWithOtherArrayId(
     slideshow_images,
     manualOrderOfSlideshowImages
-  ) as TopicSlideshowImage[]
+  )
 }
 
 function sortSeoPostsByPublishedDate(posts: TopicSeoPost[]) {
@@ -515,7 +484,7 @@ function buildTopicSeo(
 
 export async function loadPublishedTopicList(take: number, skip: number) {
   const response = await fetchTopicList(take, skip)
-  const topics = (response.data?.topics ?? []).flatMap((topic: unknown) => {
+  const topics = (response.data?.topics ?? []).flatMap((topic) => {
     const item = toTopicIndexItem(topic)
     return item ? [item] : []
   })
@@ -537,7 +506,7 @@ export async function loadTopicPage(
     return null
   }
 
-  let topic = toTopicPageTopic(rawTopic as RawTopicPage)
+  let topic = toTopicPageTopic(rawTopic)
 
   if (!topic) {
     return null
@@ -550,9 +519,7 @@ export async function loadTopicPage(
       0
     )
     const rawAllTopic = allPostsResponse.data?.topics?.[0]
-    const mapped = rawAllTopic
-      ? toTopicPageTopic(rawAllTopic as RawTopicPage)
-      : null
+    const mapped = rawAllTopic ? toTopicPageTopic(rawAllTopic) : null
     if (mapped) {
       topic = mapped
     }

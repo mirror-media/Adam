@@ -15,7 +15,8 @@ import {
   shellBrandLinkClass,
 } from '@/components/shell/link-styles'
 import { ENV } from '@/config/index.mjs'
-import { useDisplayAd } from '@/hooks/useDisplayAd'
+import { useSetStickyLayout, useStickyHeader } from '@/context/sticky-header'
+import { useDisplayAd } from '@/modules/ads/use-display-ad'
 import type {
   HeadersDataSection,
   ShellFlashNews,
@@ -35,7 +36,6 @@ import {
   shellUtilityLinks,
 } from './navigation'
 import { ShellSearch } from './shell-search'
-import { useSetStickyLayout, useStickyHeader } from './sticky-header-context'
 import { useHorizontalWheelScroll } from './use-horizontal-wheel-scroll'
 
 const DesktopNavigationItem = dynamic(() =>
@@ -54,7 +54,7 @@ const DesktopNavigationFlyout = dynamic(() =>
 const MobileMenu = dynamic(() =>
   import('./mobile-menu').then((module) => module.MobileMenu)
 )
-const GPTAd = dynamic(() => import('@/components/ads/gpt/gpt-ad'), {
+const GPTAd = dynamic(() => import('@/modules/ads/gpt/gpt-ad'), {
   ssr: false,
 })
 
@@ -71,9 +71,9 @@ type HeaderAdStatus = 'empty' | 'filled' | 'pending'
 function SiteHeader({
   activeNavigationSlug,
   flashNewsData,
-  navigationData,
+  navigationData = [],
   sectionPostsData,
-  topicsData,
+  topicsData = [],
 }: SiteHeaderProps) {
   const { shouldShowAd } = useDisplayAd()
   const [headerAdStatus, setHeaderAdStatus] =

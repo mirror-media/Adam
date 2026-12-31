@@ -1,16 +1,16 @@
 import { Fragment } from 'react'
 import dynamic from 'next/dynamic'
 
-import { AD_SLOT_LAYOUTS } from '@/components/ads/ad-slot-layouts'
-import { CompassFitAd } from '@/components/ads/compass-fit/compass-fit-ad'
+import { cn } from '@/components/cn'
+import InfiniteScrollList from '@/components/common/infinite-scroll'
+import { Spinner } from '@/components/ui/spinner'
+import { AD_SLOT_LAYOUTS } from '@/modules/ads/ad-slot-layouts'
+import { CompassFitAd } from '@/modules/ads/compass-fit/compass-fit-ad'
 import {
   COMPASS_FIT_UNITS,
   getCompassFitSlotIndex,
-} from '@/components/ads/compass-fit/compass-fit-config'
-import { cn } from '@/components/cn'
-import InfiniteScrollList from '@/components/infinite-scroll-list'
-import { Spinner } from '@/components/ui/spinner'
-import { useDisplayAd } from '@/hooks/useDisplayAd'
+} from '@/modules/ads/compass-fit/compass-fit-config'
+import { useDisplayAd } from '@/modules/ads/use-display-ad'
 import { fetchTopicList, toTopicIndexItem } from '@/modules/topic/topic-data'
 import type { TopicIndexItem } from '@/modules/topic/topic-types'
 import { TOPIC_INDEX_FETCH_PAGE_SIZE } from '@/modules/topic/topic-types'
@@ -18,7 +18,7 @@ import { TOPIC_INDEX_FETCH_PAGE_SIZE } from '@/modules/topic/topic-types'
 import { TopicCardGrid } from './topic-card-grid'
 import { TopicIndexCard } from './topic-index-card'
 
-const GPTAd = dynamic(() => import('@/components/ads/gpt/gpt-ad'), {
+const GPTAd = dynamic(() => import('@/modules/ads/gpt/gpt-ad'), {
   ssr: false,
 })
 
@@ -86,7 +86,7 @@ function TopicIndexList({
         fetchPageSize,
         (page - 1) * fetchPageSize
       )
-      return (response.data?.topics ?? []).flatMap((topic: unknown) => {
+      return (response.data?.topics ?? []).flatMap((topic) => {
         const item = toTopicIndexItem(topic)
         return item ? [item] : []
       })
@@ -108,9 +108,7 @@ function TopicIndexList({
       }
       renderAmount={renderPageSize}
     >
-      {(renderList) => (
-        <TopicIndexCards items={renderList as TopicIndexItem[]} />
-      )}
+      {(renderList) => <TopicIndexCards items={renderList} />}
     </InfiniteScrollList>
   )
 }

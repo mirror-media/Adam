@@ -4,31 +4,31 @@ import dynamic from 'next/dynamic'
 import client from '@/apollo/apollo-client'
 import { fetchExternalCounts } from '@/apollo/query/externals'
 import { fetchPartnerBySlug } from '@/apollo/query/partner'
-import FullScreenAds from '@/components/ads/full-screen-ads'
-import GPTMbStAd from '@/components/ads/gpt/gpt-mb-st-ad'
-import { GPT_Placeholder } from '@/components/ads/gpt/gpt-placeholder'
 import { PageShell } from '@/components/shell/page-shell'
 import { Typography } from '@/components/ui/typography'
 import { ENV } from '@/config/index.mjs'
 import { SITE_DESCRIPTION } from '@/constants'
-import { useDisplayAd } from '@/hooks/useDisplayAd'
+import { getPageKeyByPartnerShowOnIndex } from '@/modules/ads/ad'
+import FullScreenAds from '@/modules/ads/full-screen-ads'
+import GPTMbStAd from '@/modules/ads/gpt/gpt-mb-st-ad'
+import { GPT_Placeholder } from '@/modules/ads/gpt/gpt-placeholder'
+import { useDisplayAd } from '@/modules/ads/use-display-ad'
 import { ListAsideColumn } from '@/modules/aside/components/list-aside-column'
+import { getPartnerLabel } from '@/modules/external/partner-label'
 import PartnerArticles from '@/modules/externals/components/partner-articles'
-import { toExternalListItemData } from '@/modules/externals/externals-data'
+import { toExternalListItemData } from '@/modules/externals/data/externals-data'
+import { fetchExternalsByPartnerSlug } from '@/modules/externals/data/externals-queries'
 import { ItemListJsonLd } from '@/modules/list-article/components/item-list-json-ld'
 import { ListPageMain } from '@/modules/list-article/components/list-page-main'
 import type { ArticleListItemData } from '@/modules/list-article/list-article-types'
-import { getLogTraceObject } from '@/utils'
-import { getPageKeyByPartnerShowOnIndex } from '@/utils/ad'
 import type { ShellHeaderData } from '@/utils/api'
 import { fetchShellHeaderData } from '@/utils/api'
-import { fetchExternalsByPartnerSlug } from '@/utils/api/externals'
 import { setPageCache } from '@/utils/cache-setting'
-import { getExternalSectionTitle } from '@/utils/external'
 import { buildSingleCatDataLayer } from '@/utils/gtm/build-data-layer'
+import { getLogTraceObject } from '@/utils/log/trace'
 import { processSettledResult } from '@/utils/response-processor'
 
-const GPTAd = dynamic(() => import('@/components/ads/gpt/gpt-ad'), {
+const GPTAd = dynamic(() => import('@/modules/ads/gpt/gpt-ad'), {
   ssr: false,
 })
 
@@ -67,7 +67,7 @@ export default function ExternalPartnerPage({
    * 而落回 `other`，跟上面 `gptPageKey` 算出來的不一致。
    */
   const section = {
-    name: getExternalSectionTitle(partner) ?? '',
+    name: getPartnerLabel(partner) ?? '',
     slug: partner.showOnIndex ? 'news' : 'life',
   }
 

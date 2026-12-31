@@ -2,13 +2,11 @@ import type { AxiosRequestConfig } from 'axios'
 import fs from 'fs/promises'
 import path from 'path'
 
-import axiosInstance from '../../axios/index.js'
+import axiosInstance from '../../axios'
 import {
   GCS_FUSE_MOUNT_DIR,
   GCS_FUSE_STATIC_BUCKET,
 } from '../../config/index.mjs'
-
-import { monitorStaticJsonByUrl } from './static-json-monitor'
 
 type StaticJsonRequestConfig = number | AxiosRequestConfig
 type ErrorLikeWithMessage = {
@@ -102,7 +100,6 @@ export async function fetchStaticJsonOnServer<T>(
           })
         )
 
-        monitorStaticJsonByUrl(requestUrl, data)
         return { data: data as T }
       } catch (err) {
         const readLatency = (performance.now() - startTime).toFixed(2)
@@ -156,6 +153,5 @@ export async function fetchStaticJsonOnServer<T>(
     })
   )
 
-  monitorStaticJsonByUrl(requestUrl, res?.data)
   return { data: res?.data as T }
 }

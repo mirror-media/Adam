@@ -1,3 +1,8 @@
+declare module 'body-scroll-lock' {
+  export function disableBodyScroll(targetElement: HTMLElement): void
+  export function enableBodyScroll(targetElement: HTMLElement): void
+}
+
 declare module 'cors' {
   import type { IncomingMessage, ServerResponse } from 'http'
 
@@ -25,14 +30,24 @@ declare module 'request-ip' {
 declare module '@mirrormedia/newebpay-node' {
   export default class NewebPay {
     constructor(key: string, iv: string)
-    getEncryptedFormPostData(data: unknown): Promise<unknown>
+    // The SDK defaults to numeric 1.6 and forwards an explicit version unchanged.
+    getEncryptedFormPostData<V extends string | number = number>(data: {
+      MerchantID: string
+      Version?: V
+      [field: string]: unknown
+    }): {
+      MerchantID: string
+      TradeInfo: string
+      TradeSha: string
+      Version: V
+    }
+    getDecryptedTradeInfo(tradeInfo: string): unknown
   }
 }
 
 declare module '@mirrormedia/lilith-draft-renderer/lib/website/mirrormedia' {
   import type { ComponentType, ReactNode } from 'react'
-
-  import type { Draft } from '@/type/draft-js'
+  import type { RawDraftContentState as Draft } from 'draft-js'
 
   // Only the props and draft-js methods `AnnotationBlock` actually reads.
   type AnnotationBlockProps = {

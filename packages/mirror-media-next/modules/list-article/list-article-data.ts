@@ -1,26 +1,22 @@
+import { z } from 'zod'
+
 import type { FetchPostsQuery } from '@/apollo/__generated__/content/graphql'
+import { toImageSet } from '@/utils/image'
+import { monitorZodSafeParse } from '@/utils/zod-monitor'
 
 import type { ArticleListItemData } from './list-article-types'
 
-type ArticleListItemSource = NonNullable<FetchPostsQuery['posts']>[number]
+// Codegen types this JSON scalar as unknown. Older records use the DbNull sentinel.
+const listBriefSchema = z
+  .union([
+    z.literal('DbNull'),
+    z.object({
+      blocks: z.array(z.object({ text: z.string().optional() })).optional(),
+    }),
+  ])
+  .nullish()
 
-/**
- * 每個尺寸都可能是 null，但 `@readr-media/react-image` 的 `images` 只收 string，
- * 所以沒有 url 的尺寸在這裡濾掉。靜態 JSON 還會用空字串表示沒有那個尺寸。
- */
-function toImageSet(
-  sizes: Record<string, string | null> | null | undefined
-): Record<string, string> | null {
-  if (!sizes) {
-    return null
-  }
-  return Object.fromEntries(
-    Object.entries(sizes).filter(
-      (entry): entry is [string, string] =>
-        typeof entry[1] === 'string' && entry[1] !== ''
-    )
-  )
-}
+type ArticleListItemSource = NonNullable<FetchPostsQuery['posts']>[number]
 
 /**
  * 只有一筆就用那筆。多筆時用第一個 slug 不是 `marketing` 的；
@@ -40,12 +36,12 @@ function pickDisplaySection(sections: ArticleListItemData['sections']) {
 function toArticleListItemData(
   post: ArticleListItemSource
 ): ArticleListItemData {
+  const brief = monitorZodSafeParse(listBriefSchema, post.brief, {
+    boundary: 'graphql:posts:brief',
+    schemaName: 'listBriefSchema',
+  })
   return {
-    /*
-      Codegen types a JSON scalar as `unknown`,
-      so this one field still needs an assertion.
-    */
-    brief: post.brief as ArticleListItemData['brief'],
+    brief: brief.data ?? null,
     heroImage: post.heroImage
       ? {
           resized: toImageSet(post.heroImage.resized),
@@ -63,5 +59,5 @@ function toArticleListItemData(
   }
 }
 
-export { pickDisplaySection, toArticleListItemData, toImageSet }
+export { pickDisplaySection, toArticleListItemData }
 export type { ArticleListItemSource }

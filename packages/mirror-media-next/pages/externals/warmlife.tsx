@@ -3,27 +3,27 @@ import dynamic from 'next/dynamic'
 
 import client from '@/apollo/apollo-client'
 import { fetchExternalCounts } from '@/apollo/query/externals'
-import FullScreenAds from '@/components/ads/full-screen-ads'
-import GPTMbStAd from '@/components/ads/gpt/gpt-mb-st-ad'
-import { GPT_Placeholder } from '@/components/ads/gpt/gpt-placeholder'
 import { PageShell } from '@/components/shell/page-shell'
 import { Typography } from '@/components/ui/typography'
 import { ENV } from '@/config/index.mjs'
 import { Z_INDEX } from '@/constants'
-import { useDisplayAd } from '@/hooks/useDisplayAd'
+import { getPageKeyByPartnerShowOnIndex } from '@/modules/ads/ad'
+import FullScreenAds from '@/modules/ads/full-screen-ads'
+import GPTMbStAd from '@/modules/ads/gpt/gpt-mb-st-ad'
+import { GPT_Placeholder } from '@/modules/ads/gpt/gpt-placeholder'
+import { useDisplayAd } from '@/modules/ads/use-display-ad'
 import WarmlifeArticles from '@/modules/externals/components/warmlife-articles'
-import type { ExternalListItemSource } from '@/modules/externals/externals-data'
-import { getLogTraceObject } from '@/utils'
-import { getPageKeyByPartnerShowOnIndex } from '@/utils/ad'
-import { fetchShellHeaderData, type ShellHeaderData } from '@/utils/api'
+import type { ExternalListItemSource } from '@/modules/externals/data/externals-data'
 import {
   fetchExternalsWhichPartnerIsNotShowOnIndex,
   warmlifeFilter,
-} from '@/utils/api/externals'
+} from '@/modules/externals/data/externals-queries'
+import { fetchShellHeaderData, type ShellHeaderData } from '@/utils/api'
 import { setPageCache } from '@/utils/cache-setting'
+import { getLogTraceObject } from '@/utils/log/trace'
 import { processSettledResult } from '@/utils/response-processor'
 
-const GPTAd = dynamic(() => import('@/components/ads/gpt/gpt-ad'), {
+const GPTAd = dynamic(() => import('@/modules/ads/gpt/gpt-ad'), {
   ssr: false,
 })
 const RENDER_PAGE_SIZE = 12
@@ -46,7 +46,7 @@ export default function Warmlife({
 
   return (
     <PageShell head={{ title: '暖流相關報導' }} headerData={headerData}>
-      <main className="mx-auto w-80 max-w-full legacy-md:w-168 legacy-xl:w-256">
+      <main className="mx-auto w-80 max-w-full md:w-168 legacy-xl:w-256">
         <GPT_Placeholder
           shouldShowAd={shouldShowAd}
           isLogInProcessFinished={isLogInProcessFinished}
@@ -57,7 +57,7 @@ export default function Warmlife({
         </GPT_Placeholder>
         <Typography
           as="h1"
-          className="mt-5 mb-4 ml-4 text-mm-base-500 legacy-md:mt-5 legacy-md:mb-6 legacy-md:ml-0 legacy-md:text-mm-h4 legacy-xl:mt-6 legacy-xl:mb-7 legacy-xl:text-mm-h2"
+          className="mt-5 mb-4 ml-4 text-mm-base-500 md:mt-5 md:mb-6 md:ml-0 md:text-mm-h4 legacy-xl:mt-6 legacy-xl:mb-7 legacy-xl:text-mm-h2"
           variant="h6"
         >
           暖流

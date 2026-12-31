@@ -1,16 +1,15 @@
 {
   "private": true,
-  "packageManager": "pnpm@10.17.1",
+  "packageManager": "pnpm@10.34.10",
   "scripts": {
     "prepare": "husky install",
     "typecheck": "pnpm -r run typecheck",
-    "codegen:check": "pnpm -r run codegen:check",
-    "check:no-new-js": "pnpm -r run check:no-new-js"
+    "codegen:check": "pnpm -r run codegen:check"
   },
   "version": "0.0.0",
   "devDependencies": {
     "@eslint/js": "^9.39.4",
-    "@next/eslint-plugin-next": "^15.5.22",
+    "@next/eslint-plugin-next": "^15.5.31",
     "eslint": "9.39.4",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-jsx-a11y": "^6.10.2",

@@ -4,8 +4,8 @@ Mirror Media 的主要新聞網站，採 Next.js 15、React 19、Pages Router（
 
 ## Requirements（執行需求）
 
-- Node.js `>=24.0.0 <25.0.0`
-- pnpm `10.17.1`
+- Node.js `^24.0.0 || ^26.0.0`。建議開發使用 24.x，與部署環境一致。26.x 也可用於本機開發。
+- pnpm `10.34.10`
 
 Monorepo（單一儲存庫）相依套件必須從 repository root（儲存庫根目錄）安裝：
 
@@ -30,7 +30,7 @@ pnpm start
 pnpm lint
 pnpm typecheck
 pnpm codegen:check
-pnpm test:smoke
+pnpm test
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
@@ -106,89 +106,87 @@ docker run --rm -p 3000:3000 mirror-media-next
 
 ### Target ownership map（目標所有權架構）
 
-這張圖表達完成遷移後的 ownership，不代表所有目錄目前都已實體建立：
+The tree lists each feature and expands three representative modules to show how related files are grouped.
 
 ```text
-packages/mirror-media-next/
+packages/mirror-media-next/             # Mirror Media news website
 ├── pages/                              # Next.js routes, GSSP, route composition and policy
 │   ├── index.tsx                       # Homepage route composition
 │   └── podcasts/index.tsx              # Podcast route composition
-├── modules/                            # Business capabilities, shallow by default
+├── modules/                            # Business features and their supporting code
 │   ├── account/                        # Member profile
-│   │   ├── account-types.ts            # Types derived from GraphQL codegen
-│   │   ├── account-data.ts             # Profile query and update mutation
-│   │   └── components/                 # Profile form, save states and deletion link
+│   ├── ads/                            # Ad policy, units, vendor scripts and slot lifecycle
+│   ├── article/                        # Shared story and external article presentation
+│   ├── aside/                          # Sidebar recommendations and follow links
 │   ├── authentication/                 # Login, registration, password and Firebase email actions
-│   │   ├── authentication-state.ts     # Redux login form state
-│   │   ├── authentication-actions.ts   # Firebase and Israfel member actions
-│   │   ├── authentication-form.ts
-│   │   ├── authentication-utils.ts
-│   │   ├── authentication-redirect.ts  # Same-origin post-login destination
-│   │   ├── password-policy.ts          # Login and new-password validation and hints
-│   │   ├── use-authentication-redirect.ts
-│   │   └── components/                 # Login, password and email-action UI
-│   ├── commerce/
-│   │   └── checkout-steps.tsx          # Checkout steps shared by subscription and paper magazine
-│   ├── homepage/
-│   │   ├── homepage-types.ts           # Homepage-owned view-model types
-│   │   ├── homepage-data.ts            # Server data aggregation
-│   │   ├── homepage-client-data.ts     # Browser load-more boundary
-│   │   ├── homepage-static-json.schema.ts
-│   │   └── components/                 # Homepage-owned UI
+│   │   ├── state/                      # Login form state and authentication actions
+│   │   ├── server-side-only/           # Redirects for signed-in visitors
+│   │   ├── constants/                  # Firebase errors and legal URLs
+│   │   ├── hooks/                      # Login redirects and clipboard access
+│   │   ├── validation/                 # Password policy and email checks
+│   │   └── components/                 # Login, registration and password forms
+│   ├── author/                         # Author profiles and articles
+│   ├── category/                       # Category pages and article feeds
+│   ├── commerce/                       # Checkout shared by subscriptions and print orders
+│   ├── error-pages/                    # Recommendations for the 404 page
+│   ├── external/                       # External article content, embeds and structured data
+│   ├── externals/                      # Partner and Warm Life article listings
+│   ├── homepage/                       # Homepage feeds, featured stories and section highlights
+│   │   └── data/                       # Feed aggregation, validation and pagination
+│   ├── list-article/                   # Article lists and data shared across listing pages
 │   ├── magazine/                       # Digital magazine
-│   │   ├── magazine-types.ts           # Types derived from GraphQL codegen
-│   │   ├── magazine-data.ts            # Loading, ordering, slug validation and iframe allowlist
-│   │   └── components/
 │   ├── membership/                     # Shared auth state, token and access guard
-│   │   ├── membership-context.tsx      # Firebase auth observer and MembershipProvider
-│   │   ├── membership-token.ts         # WAS access token and JWT role, Zod monitor mode
-│   │   ├── membership-types.ts
-│   │   └── use-membership-required.ts  # Client-side login guard
+│   ├── miso/                           # Search and detail-page SDK loading, product views
 │   ├── paper-magazine/                 # Paper magazine plans, order form and NewebPay
-│   │   ├── paper-magazine-types.ts
-│   │   ├── paper-magazine-data.ts      # Plans and order/NewebPay Zod schemas
-│   │   └── components/
-│   ├── podcast/
-│   │   ├── podcast-types.ts            # Podcast-owned view-model types
-│   │   ├── podcast-data.ts             # Fetch, validate and normalize Podcast data
-│   │   └── components/                 # Podcast-owned UI
-│   │       ├── audio-player.tsx
-│   │       ├── author-select-dropdown.tsx
-│   │       ├── play-pause-button.tsx
-│   │       ├── podcast-card.tsx
-│   │       ├── podcast-list.tsx
-│   │       └── podcast-modal.tsx
+│   ├── podcast/                        # Podcast feeds, episode selection and playback
+│   ├── promote-topic/                  # Site-wide topic promotion
+│   ├── search/                         # Search page UI, metadata and result formatting
+│   ├── section/                        # Section feeds and column listings
+│   ├── story/                          # Story layout, blocks, metadata and structured data
+│   │   ├── data/                       # Article queries, content normalization and related stories
+│   │   └── seo/                        # Metadata and structured data
 │   ├── subscription/                   # Membership plans, prices and notices
-│   │   ├── subscription-types.ts
-│   │   ├── subscription-data.ts
-│   │   └── components/
-│   └── <other capabilities>/           # aside, author, category, external(s), list-article, search, section, story, tag, topic
-├── components/
+│   ├── tag/                            # Tag queries and article listings
+│   ├── topic/                          # Topic index and detail pages
+│   ├── tracking/                       # Comscore and user behavior events
+│   └── wine-warning/                   # Alcohol warning rules and banner
+├── components/                         # Design system, shared UI and site layout
 │   ├── ui/                             # Domain-neutral design-system primitives
+│   │   └── stories/                    # Storybook examples for design system components
 │   ├── common/                         # Proven domain-neutral composed UI/controllers
 │   │   ├── carousel-ticker.tsx         # Shared carousel cadence and pause coordination
-│   │   ├── dable-ad.tsx                # Dable widget shared by story and external pages
+│   │   ├── infinite-scroll.tsx         # Typed list pagination and intersection observer
 │   │   └── form-wrapper.tsx            # Card shared by login, account, password and email-action flows
-│   └── shell/                          # Application Layout/Header/Footer ownership
+│   └── shell/                          # Application layout and global prompts
+│       ├── header/                     # Navigation, member menu and header search hooks
+│       ├── footer/                     # Site footer and navigation links
+│       └── idle-timeout-modal/         # Inactivity timer, dialog and popular articles
 ├── apollo/                             # GraphQL clients, sources, and generated output
 ├── axios/                              # Existing HTTP compatibility wrapper
 ├── config/                             # Environment configuration
-├── constants/                          # Cross-cutting constants; review touched files
+├── constants/                          # Constants shared across features
+├── context/                            # Shared React contexts for referrers and sticky header metrics
+│   ├── referrer.tsx                    # Previous page URL across client-side navigation
+│   └── sticky-header.tsx               # Header height and scroll offset for the layout, sidebar and reader
 ├── firebase/                           # Firebase client/admin integration boundary
-├── hooks/                              # Proven cross-cutting browser hooks
-├── mocks/                              # Development fixtures and mock server
+├── hooks/                              # Browser hooks shared across features, including viewport and scroll tracking
+├── mocks/                              # Development fixtures and Express server (server.ts)
 ├── public/                             # Runtime assets and generated public artifacts
 ├── scripts/                            # Package tooling
 ├── service-worker/                     # Auth-only service worker source
-├── store/                              # Redux store infrastructure
-├── styles/                             # Tailwind source/theme and legacy styling
-├── type/                               # Legacy JSDoc/global types; no new entries
+├── store/                              # Redux store and typed dispatch and selector hooks
+│   ├── index.ts                        # Store initialization and application state types
+│   └── redux-hooks.ts                  # Typed dispatch and selector hooks
+├── styles/                             # Global styles, design tokens and article theme
+│   ├── tailwind.css                    # Utilities, tokens and responsive breakpoints
+│   ├── global-styles.ts                # Base reset, fonts and site-wide rules
+│   └── theme.ts                        # Article renderer breakpoints
 ├── types/                              # Ambient external module declarations only
-├── utils/
-│   ├── api/                            # Transitional shared/domain transports
+├── utils/                              # Utilities shared across features, including image, URL and date helpers
+│   ├── api/                            # Shared API clients and response validation
+│   ├── gtm/                            # Tracking events and data layer types
 │   ├── log/                            # Cross-cutting logging
-│   ├── server-side-only/               # Strict Node/SSR-only utilities
-│   └── <shared files>                  # Proven cross-module utilities
+│   └── server-side-only/               # Strict Node/SSR-only utilities
 ├── .storybook/                         # Storybook configuration
 ├── next.config.mjs                     # Next.js configuration
 ├── postcss.config.mjs                  # Tailwind/PostCSS entry
@@ -220,30 +218,37 @@ packages/mirror-media-next/
 
 P7 已建立七個有實際 consumers（使用端）的 capability modules（能力模組）：
 
-- `modules/membership/` 持有 Firebase auth observer（驗證觀察者）、會員 context（狀態內容）、WAS access token（存取權杖）、會員型別與登入保護 hook（掛鉤）。`pages/_app.js` 可掛載 `MembershipProvider`；shell、會員頁、廣告與紀錄元件只透過其公開 context 操作讀取狀態或登出。
+- `modules/membership/` 持有 Firebase auth observer（驗證觀察者）、會員 context（狀態內容）、WAS access token（存取權杖）、會員型別與登入保護 hook（掛鉤）。`pages/_app.tsx` 可掛載 `MembershipProvider`；shell、會員頁、廣告與紀錄元件只透過其公開 context 操作讀取狀態或登出。
 - `modules/authentication/` 持有登入、註冊、密碼重設與 Firebase email action（電子郵件動作）的表單元件、Redux UI state（使用者介面狀態）及流程工具。它可依賴 `modules/membership/membership-types.ts` 的型別契約，不接管全站會員 session（工作階段）的生命週期。
 - `modules/account/` 持有個人資料的型別、GraphQL data functions（資料函式）與表單元件；它透過 `modules/membership/membership-context.tsx` 取得呼叫會員 API 所需的公開狀態。
 - `modules/magazine/` 持有動態雜誌的 codegen-derived GraphQL types（由程式碼產生器衍生的圖形查詢型別）、client data loading（用戶端資料載入）、slug validation（網址識別字驗證）、排序、iframe allowlist（內嵌框架允許清單）與 UI。它可讀取 `modules/membership/` 的公開會員狀態，但不得接管登入或 route policy（路由政策）。
 - `modules/subscription/` 持有會員方案、價格、注意事項及方案 UI；價格是 magazine 與 story CTA 可讀取的公開 subscription contract（訂閱契約），route feature toggle（功能開關）與 GSSP 仍由 `pages/subscribe/**` 持有。
-- `modules/paper-magazine/` 持有紙本雜誌方案、訂購表單、NewebPay payload validation（藍新金流酬載驗證）、GraphQL codegen-derived order types（由程式碼生成衍生的訂單型別）與結果 UI。`pages/api/papermag.ts` 保留 HTTP policy（政策）及加密付款協調，`pages/papermag/return.tsx` 保留 raw POST parsing（原始請求解析）與 redirect policy（轉導政策）。
+- `modules/paper-magazine/` 持有紙本雜誌方案、訂購表單、NewebPay payload validation（藍新金流酬載驗證）、GraphQL codegen-derived order types（由程式碼生成衍生的訂單型別）與結果 UI。`modules/paper-magazine/newebpay.ts` 僅供伺服器端驗證付款回傳與綁定訂單。`pages/api/papermag.ts` 保留 HTTP policy（政策）及加密付款協調，`pages/papermag/return.tsx` 保留 raw POST parsing（原始請求解析）與 redirect policy（轉導政策）。
 - `modules/commerce/checkout-steps.tsx` 是 subscription 與 paper-magazine 共同使用的商務流程元件；它只呈現訂購階段，不持有任一路由、付款或會員政策。
 
-`components/shell/header/member-menu.tsx` 可讀取 membership context，並使用 `authentication-state.ts` 將登入表單切回起始狀態；這是 shell 呈現登入／登出操作所需的公開狀態操作，不把 session 或表單生命週期移進 shell。
+`pages/_app.tsx` 載入 `styles/tailwind.css` 並掛載 `GlobalStyles`。`ThemeProvider` 提供文章套件所需的 `theme.breakpoint.md`，元件展示站沿用同一主題。`StyleSheetManager` 過濾傳入原生標籤的屬性並保留瀏覽器前綴。`pages/_document.tsx` 以 `ServerStyleSheet` 收集全域及文章區塊的首屏樣式，接在原有頁面樣式後。
+
+全站腳本由 `pages/_app.tsx` 在會員狀態提供者內組裝。`modules/ads/ad-scripts.tsx` 依會員狀態載入 GPT 與 AviviD。`modules/tracking/` 的流量上報獨立運作，文章頁自行掛載含作者資訊的 `UserBehaviorLogger`，全站入口在該頁略過同一元件。搜尋和兩種詳情頁共用 `modules/miso/miso-script.tsx`，詳情頁另由 `miso-pageview.tsx` 上報。
+
+`components/common/infinite-scroll.tsx` 管理分頁與捲動觀察。列表模組提供取資料函式及呈現方式，資料來源切換時用 `key` 重新掛載以重設頁碼。酒類分類、專題名單判斷與警語歸 `modules/wine-warning/`，各頁決定掛載位置。
+
+`components/shell/` 中僅 `header/site-header.tsx` 可從 `modules/ads/use-display-ad.ts` 讀取 `useDisplayAd`，並以 `ssr: false` 動態載入 `modules/ads/gpt/gpt-ad.tsx` 的 `GPTAd`。頁首只呈現 `global` 的 `RWD_LOGO` 版位，依填充回呼更新畫面，並在非正式環境顯示預覽。會員免廣告政策、版位設定與供應商腳本的初始化及清理由 `modules/ads/` 管理。
+
+`components/shell/header/member-menu.tsx` 可讀取 membership context，並使用 `modules/authentication/state/authentication-state.ts` 將登入表單切回起始狀態；這是 shell 呈現登入／登出操作所需的公開狀態操作，不把 session 或表單生命週期移進 shell。
 
 對應的 `pages/login`、`pages/profile`、`pages/recover-password`、`pages/update-password`、`pages/email-handler`、密碼結果頁、`pages/magazine/**`、`pages/subscribe/**` 與 `pages/papermag/**` 只保留 route exports（路由匯出）、GSSP、cache／redirect／404 policy（快取／轉導／找不到政策）、SEO、HTTP ingress（進入點）與頁面組合。七個 module 均不得 import `pages/**`；shared membership module（共用會員模組）也不得反向依賴 account 或 authentication。這些邊界由 root ESLint config（根目錄 ESLint 設定）的 path-specific restrictions（路徑限制）執行。
 
 ### Ownership and placement（所有權與放置規則）
 
-| 位置                                                     | 責任                                                                                    |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `pages/**`                                               | Next.js route exports、GSSP、cache／redirect／404、SEO 與頁面組合                       |
-| `modules/<capability>/`                                  | 能力擁有的 types、data、logic、components 與 hooks；預設保持扁平                        |
-| `components/ui/**`                                       | 採 shadcn conventions（shadcn 慣例）的無領域、低階基礎元件                              |
-| `components/common/**`                                   | 無領域且經不相關 consumers 證明可重用的 composed UI（組合式介面）／controller（控制器） |
-| `components/shell/**`                                    | Layout、Header、Footer 等 application shell（應用外殼）                                 |
-| `components/shared/**`、`components/<legacy-feature>/**` | Legacy compatibility（舊版相容）路徑；不新增 ownership，consumer 歸零後刪除             |
-| `utils/**`、`hooks/**`                                   | 真正跨能力且符合執行環境的共用工具／hooks；單一能力內容回到最近 module                  |
-| `type/**`、`types/**`                                    | `type/` 不再新增；`types/` 只放 ambient declarations（環境宣告）                        |
+| 位置                    | 責任                                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| `pages/**`              | Next.js route exports、GSSP、cache／redirect／404、SEO 與頁面組合                       |
+| `modules/<capability>/` | 能力擁有的 types、data、logic、components 與 hooks；預設保持扁平                        |
+| `components/ui/**`      | 採 shadcn conventions（shadcn 慣例）的無領域、低階基礎元件                              |
+| `components/common/**`  | 無領域且經不相關 consumers 證明可重用的 composed UI（組合式介面）／controller（控制器） |
+| `components/shell/**`   | Layout、Header、Footer 等 application shell（應用外殼）                                 |
+| `utils/**`、`hooks/**`  | 真正跨能力且符合執行環境的共用工具／hooks；單一能力內容回到最近 module                  |
+| `types/**`              | 只放外部套件的環境型別宣告                                                              |
 
 `components/ui/` 以 shadcn UI 為主。由 shadcn 衍生／客製，以及專案依相同慣例撰寫的低階 primitives 都可放在這裡；元件不得包含 route 或 business behavior（業務行為）。
 
@@ -253,7 +258,7 @@ P7 已建立七個有實際 consumers（使用端）的 capability modules（能
 - 頁面 metadata 透過 `head` prop 傳入。`CustomHead` 預設可被索引；帳號流程與 404／500 要設 `noindex`。
 - 只有需要保留原畫面的頁面才使用 `withFooter={false}` 或 `withIdleTimeout={false}`。
 - `pages/500.tsx` 是獨立於 `PageShell` 的靜態錯誤頁，顯示錯誤畫面時不需要資料請求。
-- `components/shared/layout.js`、`layout-full.js` 與 `LegacyLayoutAdapter` 是讓既有 JavaScript routes 接到 `PageShell` 的相容層，使用端遷移完後刪除。
+- 登入、個資、信件處理及密碼流程明確傳入 `withIdleTimeout={false}` 與 `robotsMetaContent: 'noindex, nofollow'`，登入另設 `skipCanonical: true`。雜誌閱讀頁用 `withFooter={false}`，閱讀器在 `PageShell` 內取得固定頁首的偏移量。
 
 ### Component placement guide（元件放置指南）
 
@@ -272,31 +277,44 @@ React component（React 元件）是呈現單位，不是 ownership 類別；`co
 
 Route 與 capability 是不同分類軸：route 是 framework／runtime entry（框架／執行期入口），capability 是 change／ownership boundary（變更／所有權邊界）。兩者是多對多關係；不因新增 route 自動建立同名 module，也不因 module 只有一個 consumer 就視為 route-owned。
 
+### 資料與執行環境
+
+- 作者與標籤的查詢封裝放在 `modules/author/`、`modules/tag/`，分類與外稿列表的查詢封裝放在 `modules/category/data/`、`modules/externals/data/`。檔名均為 `<capability>-queries.ts`。頁面負責首批資料與路由政策，列表元件使用相同的查詢分頁。
+- `modules/external/` 負責外稿詳情與合作媒體分類名稱。`modules/externals/` 負責列表與暖流分類顏色，可使用詳情模組的 `partner-label.ts`。詳情模組不可反向依賴列表。
+- `modules/article/` 負責文章與外稿詳情頁共用的日期、分享、嵌入、訂閱邀請及延伸閱讀元件。`article-types.ts` 只定義呈現所需欄位。共用模組不得依賴 `pages/`、`components/shell/`、`modules/story/` 或 `modules/external/`。列表元件仍由 `modules/list-article/` 管理。
+- 文章專用版面、內容區塊及成年提示位於 `modules/story/components/`。外稿版面、嵌入碼與正文樣式位於 `modules/external/components/`。兩者分別由 `modules/story/seo/json-lds-data.ts` 和 `modules/external/json-lds-data.ts` 產生結構化資料，由頁面使用 `modules/article/components/json-lds-script.tsx` 輸出。
+- `modules/story/data/story-page-props.ts` 負責文章傳給瀏覽器的資料裁切與相關文章排序。文章轉址由 `pages/story/[slug].tsx` 決定。
+- `utils/image.ts` 的 `toImageSet()` 只過濾缺少網址的圖片尺寸，供文章與列表共用。列表欄位轉換和頻道選擇仍歸 `modules/list-article/`。
+- 時間格式、網址判斷與追蹤記錄分別由 `utils/time.ts`、`utils/url.ts`、`utils/log/trace.ts` 提供，直接匯入所需檔案。
+- `config/index.mjs` 與 `config/firebase.mjs` 由建置工具和應用程式共用。變更匯出時同步更新同名 `.d.mts`，核對四個環境與預覽模式的型別及可選欄位。
+
 ### Core rules（核心規則）
 
 - Page 依 URL 拆分並保留 route policy；module 依 business capability（業務能力）與共同生命週期拆分，兩者不做一對一鏡像。
 - 建立 module 時必須能指出穩定的業務責任、明確 owner／public contract，並在不 import route policy 的情況下成立；名稱不得只描述暫時 URL、畫面位置、元件尺寸或檔案種類。
-- Module 預設扁平放 `<capability>-types.ts`、`<capability>-data.ts` 與單一 logic／hook；只有同類檔案形成真實集合時才建立 `components/`、`hooks/` 或 `data/`。
+- 判斷模組歸屬時，先看使用目的、資料來源、狀態和通常一起變更的範圍。共用資料實體或連到同一頁面，仍可有各自獨立的功能。例如 `modules/topic/` 管理專題列表與詳情，`modules/promote-topic/` 從 `promote-topics.json` 取得推廣清單，管理浮動輪播與關閉狀態。全站入口負責掛載，停用推廣不影響專題瀏覽。
+- 小模組先將單一型別檔、資料檔或操作放在根目錄，例如 `modules/podcast/podcast-data.ts`。同類檔案經常一起修改或查找時，再建立 `data/`、`hooks/`、`validation/`、`constants/` 或 `types/`。資料夾名稱不代表執行環境，伺服器與瀏覽器的相依限制仍分別適用。
+- 元件多時按使用流程分組。登入、註冊、密碼管理分別放在 `modules/authentication/components/{login,registration,password}/`，流程共用的表單控制項放在同層的 `form/`。與特定元件一起變動的樣式就近放置，例如 `modules/promote-topic/components/`。廣告依供應商分組。
+- 查詢文件、片段及生成設定沿用 `apollo/`。模組的查詢封裝可以留在單一 `<capability>-queries.ts`，有多個相關檔案才考慮 `queries/`。優先使用描述用途的檔名，直接匯入來源檔，避免用 `utils/` 或 `index.ts` 集中轉出無關功能。
 - Capability component 可知道領域型別與行為；`components/common/` 與 `components/ui/` 不可知道 business entity（業務實體），也不可用 slots（插槽）或泛型 props 隱藏原本清楚的領域耦合。
 - 手寫型別與 validation schema（驗證結構）跟隨其 owner；route-only 型別留在 route，capability 型別留在 module，generated output（生成產物）維持 generator-owned boundary（生成器所有權邊界）。
 - 不建立空目錄、`.gitkeep`、props-only page facade 或雙軌新舊實作。
-- 新 application files 一律使用 `.ts`／`.tsx`；Legacy `.js`／`.jsx` 搬移時必須同步完成型別遷移。
 
 ### Dependency boundaries（依賴邊界）
 
-`modules/**` 不得匯入 `pages/**`，以及 `modules/membership/` 不得依賴 `modules/account/` 或 `modules/authentication/`，這兩條由 `eslint.config.mjs` 強制；以下其餘邊界靠 code review 維持。
+`modules/**` 不得匯入 `pages/**`，`modules/membership/` 不得依賴 `modules/account/` 或 `modules/authentication/`，外稿詳情不得反向依賴外稿列表。`eslint.config.mjs` 對這些規則與上述共用文章模組的限制檢查靜態匯入。動態載入、間接相依與下列邊界由程式碼審查確認。
 
-- `pages/**` 可組合 modules、shell、common、design-system UI 與遷移中的 Legacy components，但不可依賴另一個 page 的 route policy。
+- `pages/**` 可組合業務模組、全站外框、共用元件與設計系統元件，但不可依賴另一個 page 的 route policy。
 - Module components／hooks 可依賴同 module、核准的其他 capability public contract、common、design-system UI 與 browser-safe utilities。
 - `components/common/**` 與 `components/ui/**` 不得反向依賴 modules、pages 或 shell。
 - Shell 可以呈現 capability 提供的公開狀態與操作，但不接管其資料生命週期或 route policy；是否允許特定 direct module import 必須另以 dependency contract 核准，不能只由放置位置推定。
-- Browser UI／hooks 不得 import `utils/server-side-only/**` 或 `firebase/admin`。
-- `utils/server-side-only/` 是既有的 Node／credential 安全邊界，不是 module 的固定子目錄；production build（正式建置）仍須確認這些程式沒有進入 client bundle（瀏覽器套件）。
+- 瀏覽器元件與掛鉤不得匯入 `utils/server-side-only/**`、`modules/*/server-side-only/**` 或 `firebase/admin`。
+- `utils/server-side-only/` 放跨模組的伺服器工具。登入與忘記密碼頁透過 `modules/authentication/server-side-only/redirect-to-destination-while-authed.ts` 處理已登入訪客，沿用共用的 `with-user-ssr.ts`。只有頁面伺服器端可匯入此轉址工具。
 
 ### Shared roots and styling（共用根目錄與樣式）
 
 - Root `hooks/`／`utils/` 只保留跨能力、符合執行環境的內容；capability-specific code（能力專屬程式）放回最近 module。
-- `type/` 不再新增；feature-owned types 放最近 module，`types/` 只保留外部套件的 ambient declarations。
+- 業務型別放在所屬的 `modules/<capability>/`，專案根目錄的 `types/` 只保留外部套件的環境型別宣告。
 - Tailwind current breakpoints（現行斷點）為 `sm: 640px`、`md: 768px`、`lg: 1024px`、`xl: 1280px`、`2xl: 1536px`；舊版視覺一致性使用 `legacy-*`。
 - Tailwind `@source` 只在真實 module component 開始產生 classes 時加入。
 
@@ -305,8 +323,8 @@ Route 與 capability 是不同分類軸：route 是 framework／runtime entry（
 ```bash
 pnpm lint
 pnpm typecheck
-NO_NEW_JS_BASE_REF=upstream/dev pnpm check:no-new-js
 pnpm codegen:check
+pnpm test
 pnpm build
 ```
 
@@ -316,25 +334,27 @@ pnpm build
 
 `mirror-media-next` v4.0 的現行架構與維護限制如下；只有在對應實作完成變更後，才應同步更新或移除這些限制：
 
-- Framework and routing（框架與路由）：使用 Next.js 15.5.22、React 19.2.7 與 Pages Router（頁面路由器）。升級 Next.js 16 前必須先驗證 Turbopack（打包工具）與 SVG、GraphQL 等既有 webpack loaders（webpack 載入器）的相容性。
+- Framework and routing（框架與路由）：使用 Next.js 15.5.31、React 19.2.7 與 Pages Router（頁面路由器）。升級 Next.js 16 前必須先驗證 Turbopack（打包工具）與 SVG、GraphQL 等既有 webpack loaders（webpack 載入器）的相容性。
 - App Router（應用程式路由器）：目前未使用。若要導入，必須同時設計 `getServerSideProps`、styled-components SSR、Apollo SSR 與會員個人化驗證流程的替代方案；不可只搬移路由檔案。
 - Deployment（部署）：Docker runtime（Docker 執行期）依賴 `output: 'standalone'`、monorepo output tracing（單一儲存庫輸出追蹤）與 repository-root build context（儲存庫根目錄建置上下文）。調整 Next.js、pnpm workspace 或 Dockerfile 後，必須確認能建置與啟動。
-- TypeScript：採 `strict: true`、`allowJs: true` 漸進遷移；既有 JavaScript 可繼續維護，但不得新增 application（應用程式）`.js`／`.jsx` 檔，請使用 `.ts`／`.tsx`。
+- 應用程式及測試使用 `.ts`／`.tsx`，啟用 `strict: true`、`allowJs: false`。工具與設定入口可保留 `.mjs`，供應用程式匯入的設定檔需有對應的 `.d.mts`。新增檔案的副檔名由程式碼審查確認。
 
 ### Auth-only Service Worker（僅供身分驗證的服務工作執行緒）
 
 Mirror 不是 PWA（漸進式網頁應用程式）。目前 Service Worker 只負責替 same-origin（同來源）的 HTML 與 `/_next/data` SSR（伺服器端渲染）request 注入 Firebase ID token 的 `Authorization: Bearer` header，以保留會員個人化內容：
 
-- Source：`service-worker/index.js`
+- 原始碼位於 `service-worker/index.ts`。`pnpm typecheck` 另外透過 `service-worker/tsconfig.json` 檢查工作執行緒，避免混用網頁和工作執行緒的全域型別。
 - Build output：`public/sw.js`
-- Build command：`pnpm build:sw`；`pnpm build` 會先自動執行
-- Registration：由 `pages/_app.js` 在 production mode（正式模式）手動註冊
+- `pnpm build:sw` 透過 `scripts/build-sw.ts` 內嵌 `NEXT_PUBLIC_ENV` 並打包。`pnpm build` 會先自動執行。
+- `pages/_app.tsx` 只在正式建置模式註冊 `/sw.js`，預覽環境沿用 `router.basePath` 前綴。
+- 登入時呼叫 `getIdToken()`，有效權杖可重用，需要更新時由 Firebase 處理。未登入或讀取權杖失敗時送出原始請求。
 
 請勿把它改造成 offline cache（離線快取）、precache（預先快取）或 installable PWA（可安裝式 PWA），也不要重新引入 `next-pwa`／Workbox。若要改寫或移除，必須先另外規劃 Pages Router 個人化 SSR authentication flow（身分驗證流程）的替代方案，並驗證登入與 `/_next/data` 的 Authorization header。
 
 ### Data contracts（資料契約）
 
-- GraphQL 的 content、member 與 story schema snapshots（結構快照）存放於 `apollo/schema/`，GraphQL Codegen（GraphQL 程式碼生成）的輸出存放於 `apollo/__generated__/`。Schema 或 query 變更後執行 `pnpm codegen`，並以 `pnpm codegen:check` 確認生成結果一致；GraphQL response 不重複執行 Zod parse。
+- GraphQL 的 content、member 與 story schema snapshots（結構快照）存放於 `apollo/schema/`，GraphQL Codegen（GraphQL 程式碼生成）的輸出存放於 `apollo/__generated__/`。查詢或結構變更後執行 `pnpm codegen`，並以 `pnpm codegen:check` 確認生成結果一致。一般欄位沿用生成型別。
+- 生成型別為 `unknown` 的 `Json` 欄位由使用端以 Zod（執行期資料驗證）檢查。
 - GCS static JSON（GCS 靜態 JSON）、REST 與 repo 內的 SearchLite API 等沒有 server-enforced contract（伺服器強制契約）的資料邊界使用 Zod runtime validation（Zod 執行期驗證）。Monitor mode（監測模式）只記錄 schema 差異並保留既有 response；enforcement mode（強制模式）才會拒絕不符合 schema 的資料。
 
 ## Learn More
@@ -380,16 +400,6 @@ Ref: [ECMAScript modules | Node.js](https://nodejs.org/api/esm.html#enabling)
 這些頁面上的部分 `className` 可能是前人刻意保留，用於 CMS 傳遞的自訂 CSS style，用來覆寫原有樣式。
 
 請勿隨意刪除或更動，避免造成某些特定頁面樣式錯誤。
-
-### 既有 JavaScript 使用 JSDoc 寫出與 TypeScript 中 `as const` 等效的註解
-
-此寫法只供尚未遷移的既有 JavaScript 使用；新增或重寫的 application code 請使用 TypeScript 與 `as const`，不得新增 `.js`／`.jsx` 檔。
-
-```
-/** @type {const} */ ([something])
-```
-
-ref: https://www.typescriptlang.org/docs/handbook/jsdoc-supported-types.html#casts
 
 ## Environment Variables (環境變數)
 

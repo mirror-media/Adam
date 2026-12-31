@@ -1,18 +1,18 @@
 import Image from 'next/legacy/image'
 
-import InfiniteScrollList from '@/components/infinite-scroll-list'
+import InfiniteScrollList from '@/components/common/infinite-scroll'
+import {
+  fetchPostsByCategorySlug,
+  fetchPremiumPostsByCategorySlug,
+} from '@/modules/category/data/category-queries'
 import { ArticleList } from '@/modules/list-article/components/article-list'
 import { toArticleListItemData } from '@/modules/list-article/list-article-data'
 import type { ArticleListItemData } from '@/modules/list-article/list-article-types'
 import LoadingPage from '@/public/images-next/loading_page.gif'
-import {
-  fetchPostsByCategorySlug,
-  fetchPremiumPostsByCategorySlug,
-} from '@/utils/api/category'
 import type { StoryList } from '@/utils/gtm/story-list'
 
-import { fetchNewsCategoryPostsJSON } from '../category-data'
 import type { CategorySummary } from '../category-types'
+import { fetchNewsCategoryPostsJSON } from '../data/category-data'
 
 type CategoryArticlesProps = {
   category: CategorySummary
@@ -88,10 +88,7 @@ export default function CategoryArticles({
       {(renderList) => (
         <ArticleList
           storyList={storyList}
-          // `InfiniteScrollList` declares its render list as `Object[]`, a
-          // JSDoc type in untyped JavaScript. Correcting it is a separate
-          // change.
-          renderList={renderList as ArticleListItemData[]}
+          renderList={renderList}
           section={category.sections[0]}
         />
       )}

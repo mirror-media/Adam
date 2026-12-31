@@ -17,7 +17,7 @@ import {
 import { DEFAULT_OG_IMAGE_URL } from '@/constants'
 import { toTopicImageSet } from '@/modules/topic/topic-data'
 import type { TopicSlideshowImage } from '@/modules/topic/topic-types'
-import { isSiteUrl } from '@/utils'
+import { isSiteUrl } from '@/utils/url'
 
 type TopicSlideshowProps = {
   images: TopicSlideshowImage[]
@@ -111,7 +111,6 @@ function TopicSlideshow({ images }: TopicSlideshowProps) {
                   alt={item.name ?? ''}
                   defaultImage={DEFAULT_OG_IMAGE_URL}
                   images={toTopicImageSet(item.resized)}
-                  imagesWebP={toTopicImageSet(item.resizedWebp)}
                   loadingImage="/images-next/loading@4x.gif"
                   priority
                   rwd={{
@@ -127,7 +126,6 @@ function TopicSlideshow({ images }: TopicSlideshowProps) {
                 alt={item.name ?? ''}
                 defaultImage={DEFAULT_OG_IMAGE_URL}
                 images={toTopicImageSet(item.resized)}
-                imagesWebP={toTopicImageSet(item.resizedWebp)}
                 loadingImage="/images-next/loading@4x.gif"
                 priority
                 rwd={{

@@ -3,10 +3,9 @@ import errors from '@twreporter/errors'
 import type { AxiosRequestConfig } from 'axios'
 
 import type { FetchAnnouncementsQuery } from '../../apollo/__generated__/content/graphql'
-import client from '../../apollo/apollo-client.js'
+import client from '../../apollo/apollo-client'
 import { fetchAnnouncements } from '../../apollo/query/announcements'
-import type { Topic } from '../../apollo/query/topics'
-import axiosInstance from '../../axios/index.js'
+import axiosInstance from '../../axios'
 import {
   URL_STATIC_HEADER_HEADERS,
   URL_STATIC_MENU_SECTIONS,
@@ -17,6 +16,13 @@ import type { AnnouncementScopeValue } from '../../constants/announcement'
 import { DEFAULT_ANNOUNCEMENT_SCOPE } from '../../constants/announcement'
 import { processSettledResult } from '../response-processor'
 
+import {
+  parseFlashNews,
+  parseHeaderNavigation,
+  parseHeaderTopics,
+  parseMenuSections,
+} from './header-static-json.schema'
+
 export type Category = {
   id: string
   slug: string
@@ -24,37 +30,10 @@ export type Category = {
   isMemberOnly: boolean
 }
 
-export type Topics = Topic[]
-
-export type CategoryInHeadersDataSection = {
-  id: string
-  slug: string
-  name: string
-  isMemberOnly: boolean
-}
-
-export type HeadersDataSection = {
-  order: number
-  type: 'section'
-  slug: string
-  name: string
-  categories: CategoryInHeadersDataSection[]
-  /**
-   * Optional menu-feed enrichment from `menu_sections_latest.json`.
-   * Legacy headers ignore this field; the shell selects two posts while
-   * homepage categories can reuse the full feed.
-   */
-  posts?: ShellSectionPost[]
-}
-
-export type HeadersDataCategory = {
-  order: number
-  type: 'category'
-  slug: string
-  name: string
-  isMemberOnly: boolean
-  sections: string[]
-}
+export type Topics = ReturnType<typeof parseHeaderTopics>
+export type HeadersDataSection = ReturnType<
+  typeof parseHeaderNavigation
+>[number]
 
 export type postsInColumnSection = {
   type: 'external' | 'story'
@@ -81,32 +60,8 @@ export type ColumnSectionResponse = {
   }
 }
 
-export type HeadersData = (HeadersDataSection | HeadersDataCategory)[]
-
-export type ShellFlashNews = {
-  id: string
-  slug: string
-  title: string
-}
-
-/**
- * A section's latest posts from the menu feed. The navigation flyout selects
- * two, while homepage categories use three.
- *
- * `heroImage` is null for posts that have no artwork, and `post_url` is an
- * absolute link into the environment that produced the file, so the shell
- * builds its own href from `slug` rather than following it across
- * environments.
- */
-export type ShellSectionPost = {
-  heroImage: string | null
-  id: string
-  publishedDate: string
-  slug: string
-  title: string
-}
-
-export type ShellSectionPosts = Record<string, ShellSectionPost[]>
+export type ShellFlashNews = ReturnType<typeof parseFlashNews>[number]
+export type ShellSectionPosts = ReturnType<typeof parseMenuSections>
 
 export type ShellHeaderData = {
   flashNewsData: ShellFlashNews[]
@@ -116,25 +71,6 @@ export type ShellHeaderData = {
 }
 
 export type AnnouncementQueryResult = ApolloQueryResult<FetchAnnouncementsQuery>
-
-type HeadersStaticJsonResponse = {
-  headers?: HeadersData
-}
-
-type TopicsStaticJsonResponse = {
-  topics?: Topics
-}
-
-type FlashNewsStaticJsonResponse = {
-  posts?: ShellFlashNews[]
-}
-
-type MenuSectionsStaticJsonResponse = {
-  sections?: {
-    slug?: string
-    posts?: ShellSectionPost[]
-  }[]
-}
 
 // Fetches static JSON by URL. Tries local GCS FUSE first, then falls back to HTTP via axios.
 const fetchStaticJsonByUrl = async <T>(
@@ -179,51 +115,9 @@ const errorLogger = (
   throw annotatingAxiosError
 }
 
-const fetchHeaderDataInDefaultPageLayout = async () => {
-  let sectionsData: HeadersData = []
-  let topicsData: Topics = []
-  let sectionPostsData: ShellSectionPosts = {}
-  let flashNewsData: ShellFlashNews[] = []
-
-  try {
-    const responses = await Promise.allSettled([
-      fetchStaticJsonByUrl<HeadersStaticJsonResponse>(
-        URL_STATIC_HEADER_HEADERS
-      ),
-      fetchStaticJsonByUrl<TopicsStaticJsonResponse>(URL_STATIC_TOPICS),
-      fetchShellSectionPosts({ onError: 'empty' }),
-      fetchShellFlashNews(),
-    ])
-
-    const sectionsResult =
-      responses[0].status === 'fulfilled' ? responses[0].value.data : undefined
-    sectionsData = Array.isArray(sectionsResult?.headers)
-      ? sectionsResult.headers
-      : []
-
-    const topicsResult =
-      responses[1].status === 'fulfilled' ? responses[1].value.data : undefined
-    topicsData = Array.isArray(topicsResult?.topics) ? topicsResult.topics : []
-
-    sectionPostsData =
-      responses[2].status === 'fulfilled' ? responses[2].value : {}
-    flashNewsData =
-      responses[3].status === 'fulfilled' ? responses[3].value : []
-    sectionsData = sectionsData.map((item) =>
-      item.type === 'section'
-        ? { ...item, posts: sectionPostsData[item.slug] ?? [] }
-        : item
-    )
-
-    return { flashNewsData, sectionsData, topicsData }
-  } catch (err) {
-    errorLogger(err)
-  }
-}
-
 /**
- * The header sections file the legacy header also reads. It is the canonical
- * one for navigation: it carries all ten sections in the order the design
+ * The header sections file is the canonical source for navigation.
+ * It carries all ten sections in the order the design
  * shows, each with its own categories. The plain sections file is a smaller,
  * differently ordered set and is not interchangeable with it.
  *
@@ -231,17 +125,11 @@ const fetchHeaderDataInDefaultPageLayout = async () => {
  */
 const fetchShellNavigationData = async (): Promise<HeadersDataSection[]> => {
   try {
-    const response = await fetchStaticJsonByUrl<HeadersStaticJsonResponse>(
+    const response = await fetchStaticJsonByUrl<unknown>(
       URL_STATIC_HEADER_HEADERS
     )
-    const headers = Array.isArray(response.data.headers)
-      ? response.data.headers
-      : []
-
     // Order is applied by createShellNavigation, not here.
-    return headers.filter(
-      (header): header is HeadersDataSection => header.type === 'section'
-    )
+    return parseHeaderNavigation(response.data)
   } catch (err) {
     return errorLogger(err)
   }
@@ -249,11 +137,11 @@ const fetchShellNavigationData = async (): Promise<HeadersDataSection[]> => {
 
 const fetchShellFlashNews = async (): Promise<ShellFlashNews[]> => {
   try {
-    const response = await fetchStaticJsonByUrl<FlashNewsStaticJsonResponse>(
+    const response = await fetchStaticJsonByUrl<unknown>(
       URL_STATIC_POST_FLASH_NEWS
     )
 
-    return Array.isArray(response.data.posts) ? response.data.posts : []
+    return parseFlashNews(response.data)
   } catch (err) {
     return errorLogger(err)
   }
@@ -265,41 +153,25 @@ const fetchShellFlashNews = async (): Promise<ShellFlashNews[]> => {
  */
 type FetchShellSectionPostsOptions = {
   logFields?: Record<string, unknown>
-  onError?: 'empty' | 'throw'
 }
 
 const fetchShellSectionPosts = async ({
   logFields,
-  onError = 'throw',
 }: FetchShellSectionPostsOptions = {}): Promise<ShellSectionPosts> => {
   try {
-    const response = await fetchStaticJsonByUrl<MenuSectionsStaticJsonResponse>(
+    const response = await fetchStaticJsonByUrl<unknown>(
       URL_STATIC_MENU_SECTIONS
     )
-    const sections = Array.isArray(response.data.sections)
-      ? response.data.sections
-      : []
-
-    return Object.fromEntries(
-      sections
-        .filter((section) => section.slug && Array.isArray(section.posts))
-        .map((section) => [section.slug as string, section.posts ?? []])
-    )
+    return parseMenuSections(response.data)
   } catch (err) {
-    if (onError === 'empty') {
-      return {}
-    }
-
     return errorLogger(err, logFields)
   }
 }
 
 const fetchShellTopicsData = async (): Promise<Topics> => {
   try {
-    const response =
-      await fetchStaticJsonByUrl<TopicsStaticJsonResponse>(URL_STATIC_TOPICS)
-
-    return Array.isArray(response.data.topics) ? response.data.topics : []
+    const response = await fetchStaticJsonByUrl<unknown>(URL_STATIC_TOPICS)
+    return parseHeaderTopics(response.data)
   } catch (err) {
     return errorLogger(err)
   }
@@ -375,7 +247,6 @@ const fetchAnnouncementsByScope = (scope?: AnnouncementScopeValue[]) => {
 
 export {
   fetchAnnouncementsByScope,
-  fetchHeaderDataInDefaultPageLayout,
   fetchShellFlashNews,
   fetchShellHeaderData,
   fetchShellNavigationData,

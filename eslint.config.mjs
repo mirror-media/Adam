@@ -20,6 +20,11 @@ const tsRecommendedRules = Object.assign(
   {},
   ...tseslint.configs.recommended.map((config) => config.rules ?? {})
 )
+const routePolicyRestriction = {
+  regex: '^(@/|(\\.\\./)+)pages(/|$)',
+  message: 'Capability modules must not import route-owned policy from pages/.',
+}
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const mirrorMediaNextRoot = path.join(__dirname, 'packages/mirror-media-next')
 
@@ -179,27 +184,59 @@ export default [
     },
   },
   {
-    files: ['packages/mirror-media-next/service-worker/**/*.js'],
+    files: ['packages/mirror-media-next/service-worker/**/*.ts'],
     languageOptions: {
       globals: {
         ...globals.serviceworker,
-        firebase: 'readonly',
       },
     },
   },
   {
-    files: [
-      'packages/mirror-media-next/modules/{account,authentication,commerce,magazine,membership,paper-magazine,subscription}/**/*.{ts,tsx}',
-    ],
+    files: ['packages/mirror-media-next/modules/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [routePolicyRestriction],
+        },
+      ],
+    },
+  },
+  {
+    files: ['packages/mirror-media-next/modules/article/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              group: ['@/pages/**', '../../pages/**', '../../../pages/**'],
+              regex:
+                '^(@/|(\\.\\./)+)(pages|components/shell|modules/(story|external))(/|$)',
               message:
-                'Capability modules must not import route-owned policy from pages/.',
+                'Shared article components must be independent of routes, the shell and detail modules.',
+            },
+            {
+              regex: '^(\\.\\./)+(story|external)(/|$)',
+              message:
+                'Shared article components must not import sibling detail modules.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['packages/mirror-media-next/modules/external/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            routePolicyRestriction,
+            {
+              regex: '^(@/modules/|(\\.\\./)+(modules/)?)externals(/|$)',
+              message:
+                'External article helpers must not depend on listing flows.',
             },
           ],
         },
@@ -213,18 +250,10 @@ export default [
         'error',
         {
           patterns: [
+            routePolicyRestriction,
             {
-              group: ['@/pages/**', '../../pages/**', '../../../pages/**'],
-              message:
-                'Capability modules must not import route-owned policy from pages/.',
-            },
-            {
-              group: [
-                '@/modules/account/**',
-                '@/modules/authentication/**',
-                '../account/**',
-                '../authentication/**',
-              ],
+              regex:
+                '^(@/modules/|(\\.\\./)+(modules/)?)(account|authentication)(/|$)',
               message:
                 'The shared membership capability must not depend on account or authentication flows.',
             },

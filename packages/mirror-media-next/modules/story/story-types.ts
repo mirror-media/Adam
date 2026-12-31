@@ -15,13 +15,13 @@ export type StoryPostQueryResult =
 // `faqs_algo`'s real shape, confirmed against live data from a post with
 // `auto_faq: true` — GraphQL only types it as the untyped `Json` scalar.
 export type FaqsAlgo = {
-  faqs: { question: string; answer: string; score: number }[]
+  faqs: { question: string; answer: string; score?: number }[]
   generated_at: string
 }
 
 // The view type the story capability works with: `brief`/`content` narrowed
 // from GraphQL's untyped `Json` scalar to real draft-js content, and
-// `faqs_algo` narrowed to its real shape (see fetchStoryPost's type guards).
+// `faqs_algo` narrowed to its real shape (see story-content.ts).
 // `Post` (the schema type) also has `trimmedContent`/`isFeatured`, but this
 // query doesn't select either and nothing in the story render tree reads
 // them, so they're left out rather than faked in. Every other field's
@@ -33,16 +33,14 @@ export type StoryPost = StoryPostQueryResult & {
   faqs_algo: FaqsAlgo | null
 }
 
-export type RelatedStory = Omit<Related, 'heroImage'> & {
-  id: string
-  slug: string
-  title: string
-  // MISO-sourced items only carry a resized `original` URL, so this is
-  // looser than the GraphQL `HeroImage` shape GSSP-sourced items provide.
+export type RelatedStory = Pick<Related, 'isMesoRecommend'> & {
+  id: string | null
+  slug: string | null
+  title: string | null
   heroImage: {
     id?: string
-    resized?: Partial<Resized>
-    resizedWebp?: Partial<Resized>
+    resized?: Partial<Record<keyof Resized, string | null>> | null
+    resizedWebp?: Partial<Record<keyof Resized, string | null>> | null
   } | null
   url: string
   type: 'story' | 'external'
